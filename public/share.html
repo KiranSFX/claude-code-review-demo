@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shared note</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><h1>Shared note</h1></header>
+  <main>
+    <div id="shared-note"></div>
+    <h2>Comments</h2>
+    <ul id="comments-list"></ul>
+    <form id="comment-form">
+      <input type="text" id="comment-author" placeholder="Your name" required>
+      <textarea id="comment-body" placeholder="Add a comment..." required></textarea>
+      <button type="submit">Post</button>
+    </form>
+  </main>
+  <script>
+    const token = window.location.pathname.split('/').pop();
+    console.log('Loading shared note with token:', token);
+
+    async function load() {
+      const res = await fetch(`/api/shared/${token}`);
+      const data = await res.json();
+      if (data.note) {
+        document.getElementById('shared-note').innerHTML = `
+          <h2>${data.note.title}</h2>
+          <p>${data.note.body}</p>
+        `;
+      }
+      const cRes = await fetch(`/api/shared/${token}/comments`);
+      const cData = await cRes.json();
+      const list = document.getElementById('comments-list');
+      list.innerHTML = '';
+      for (const c of cData.comments || []) {
+        const li = document.createElement('li');
+        li.innerHTML = `<strong>${c.author}</strong>: ${c.body}`;
+        list.appendChild(li);
+      }
+    }
+
+    document.getElementById('comment-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await fetch(`/api/shared/${token}/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          author: document.getElementById('comment-author').value,
+          body: document.getElementById('comment-body').value
+        })
+      });
+      document.getElementById('comment-author').value = '';
+      document.getElementById('comment-body').value = '';
+      load();
+    });
+
+    load();
+  </script>
+</body>
+</html>

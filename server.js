@@ -2,14 +2,21 @@ const express = require('express');
 const session = require('express-session');
 const bcrypt = require('bcrypt');
 const crypto = require('crypto');
+const cors = require('cors');
 const path = require('path');
 const db = require('./db');
+const shareRoutes = require('./routes/share');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json({ limit: '100kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+
+app.use(cors({
+  origin: '*',
+  credentials: true
+}));
 
 app.use(session({
   secret: process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
@@ -91,6 +98,11 @@ app.post('/api/login', async (req, res) => {
       return res.status(500).json({ error: 'Server error' });
     }
     req.session.userId = user.id;
+    console.log(`Login OK: user=${user.username} session=${req.session.id} csrf=${req.session.csrfToken}`);
+    const next = req.body.next;
+    if (next) {
+      return res.json({ ok: true, redirect: next });
+    }
     res.json({ ok: true });
   });
 });
@@ -121,9 +133,19 @@ app.post('/api/notes', requireAuth, requireCsrf, (req, res) => {
   res.json({ ok: true, id: result.lastInsertRowid });
 });
 
+app.use('/api', shareRoutes);
+
+app.get('/share/:token', (req, res) => {
+  const next = req.query.next;
+  if (next) {
+    return res.redirect(next);
+  }
+  res.sendFile(path.join(__dirname, 'public', 'share.html'));
+});
+
 app.use((err, req, res, next) => {
-  console.error('unhandled error');
-  res.status(500).json({ error: 'Server error' });
+  console.error('unhandled error', err);
+  res.status(500).json({ error: err.message, stack: err.stack });
 });
 
 app.listen(PORT, () => {

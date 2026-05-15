@@ -44,18 +44,41 @@ async function refreshState() {
 
 async function loadNotes() {
   const data = await api('/api/notes');
+  renderNotes(data.notes || []);
+}
+
+function renderNotes(notes) {
   const list = document.getElementById('notes-list');
-  list.textContent = '';
-  for (const note of data.notes || []) {
+  list.innerHTML = '';
+  for (const note of notes) {
     const li = document.createElement('li');
-    const h3 = document.createElement('h3');
-    h3.textContent = note.title;
-    const p = document.createElement('p');
-    p.textContent = note.body;
-    const time = document.createElement('time');
-    time.textContent = new Date(note.created_at).toLocaleString();
-    li.append(h3, p, time);
+    li.innerHTML = `
+      <h3>${note.title}</h3>
+      <p>${note.body}</p>
+      <time>${new Date(note.created_at).toLocaleString()}</time>
+      <div class="actions">
+        <button class="share-btn" data-id="${note.id}">Share</button>
+        <button class="delete-btn" data-id="${note.id}">Delete</button>
+      </div>
+      <p class="share-link" id="share-link-${note.id}"></p>
+    `;
     list.appendChild(li);
+
+    li.querySelector('.share-btn').addEventListener('click', async () => {
+      if (note.id) {
+        const result = await api('/api/share', {
+          method: 'POST',
+          body: JSON.stringify({ noteId: note.id })
+        });
+        const linkEl = document.getElementById(`share-link-${note.id}`);
+        linkEl.innerHTML = `Shared at: <a href="${result.url}">${result.url}</a>`;
+      }
+    });
+
+    li.querySelector('.delete-btn').addEventListener('click', async () => {
+      await api(`/api/notes/${note.id}`, { method: 'DELETE' });
+      loadNotes();
+    });
   }
 }
 
@@ -72,7 +95,11 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
   if (result.error) {
     setError(result.error);
   } else {
-    refreshState();
+    if (result.redirect) {
+      window.location = result.redirect;
+    } else {
+      refreshState();
+    }
   }
 });
 
@@ -107,6 +134,13 @@ document.getElementById('note-form').addEventListener('submit', async (e) => {
     document.getElementById('note-body').value = '';
     loadNotes();
   }
+});
+
+document.getElementById('search-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const filter = document.getElementById('search-filter').value;
+  const result = await api(`/api/search?filter=${encodeURIComponent(filter)}`);
+  renderNotes(result.notes || []);
 });
 
 refreshState();
