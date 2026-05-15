@@ -84,3 +84,23 @@ li {
 li h3 { margin: 0 0 0.5rem; }
 li p { margin: 0 0 0.5rem; white-space: pre-wrap; }
 li time { color: #86868b; font-size: 0.85rem; }
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.actions button {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.actions .delete-btn { background: #ff453a; }
+.actions .delete-btn:hover { background: #d3372e; }
+
+.share-link {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  color: #0051d5;
+}
